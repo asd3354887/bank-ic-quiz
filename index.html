@@ -76,8 +76,17 @@ let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 S = Object.assign({rec: {}, wrong: {}, fav: {}, mock: {}, hist: [], cur: null, sprint: {},
                    prefs: {s: SUBS[0], star: 1, mode: 'all', pat: '', shuf: false, mshuf: false}, plan: {chk: {}, snap: {}}}, S || {});
+S.prefs = Object.assign({s: SUBS[0], star: 1, mode: 'all', pat: '', shuf: false, mshuf: false}, (S.prefs && typeof S.prefs === 'object') ? S.prefs : {});
+S.plan = Object.assign({chk: {}, snap: {}}, (S.plan && typeof S.plan === 'object') ? S.plan : {});
 if (S.prefs.mshuf == null) S.prefs.mshuf = false;
 if (S.prefs.pat == null) S.prefs.pat = '';
+if (!SUBS.includes(S.prefs.s)) S.prefs.s = SUBS[0];
+if (!S.rec || typeof S.rec !== 'object') S.rec = {};
+if (!S.wrong || typeof S.wrong !== 'object') S.wrong = {};
+if (!S.fav || typeof S.fav !== 'object') S.fav = {};
+if (!S.mock || typeof S.mock !== 'object') S.mock = {};
+if (!Array.isArray(S.hist)) S.hist = [];
+if (!S.sprint) S.sprint = {};
 if (!S.sprint) S.sprint = {};
 const PAT_LABEL = {wrong: '錯的／非屬', num: '數字／期限', who: '誰核准／層級', right: '正確／應屬', law: '依辦法規定', other: '其他'};
 /* 分析後的拉分章（法規 8→4→2→7；實務大章補只考1屆） */
@@ -1405,7 +1414,7 @@ function syncCard() {
 }
 setInterval(() => { if (document.visibilityState === 'visible') syncNow(true); }, PULL_GAP);
 
-const PAGE_VER = '1796231213';
+const PAGE_VER = '1796231569';
 /* 總入口進來常吃到瀏覽器舊 HTML；?_= 只用來強迫抓新，進站後立刻從網址列拿掉 */
 (function () {
   try {
@@ -1417,6 +1426,10 @@ const PAGE_VER = '1796231213';
   } catch (e) {}
 })();
 function forceFresh(ver) {
+  try {
+    const app = document.getElementById('app');
+    if (app) app.innerHTML = '<main class="card"><b>正在載入新版…</b><p class="mut">進度不會消失，請稍候。</p></main>';
+  } catch (e) {}
   const go = () => location.replace(location.pathname + '?_=' + encodeURIComponent(ver) + (location.hash || ''));
   const clear = () => caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).then(go).catch(go);
   if (navigator.serviceWorker) {
@@ -1445,8 +1458,19 @@ function checkUpdate() {
   }).catch(() => {});
 }
 
-fixMoved();
-home();
+try {
+  fixMoved();
+  home();
+} catch (e) {
+  console.error(e);
+  const box = document.getElementById('app') || document.body;
+  box.innerHTML = `<main class="card" style="margin:16px"><b>頁面啟動失敗</b>
+    <p class="mut">${String(e && e.message || e)}</p>
+    <button class="primary" type="button" id="bootReset">清除本機進度並重試</button>
+    <p class="mut">只清這台瀏覽器的進度；若有同步帳號，連上後可再拉回。</p></main>`;
+  const btn = document.getElementById('bootReset');
+  if (btn) btn.onclick = () => { try { localStorage.removeItem(KEY); sessionStorage.clear(); } catch (e2) {} location.reload(); };
+}
 if (syncCfg().token) syncNow(true);
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js?v=2').catch(() => {});
