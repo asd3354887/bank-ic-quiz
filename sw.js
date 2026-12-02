@@ -1,5 +1,5 @@
 /* quiz PWA: network-first shell, enables Add to Home Screen */
-const CACHE = 'quiz-shell-bankic_v1';
+const CACHE = 'quiz-shell-bankic_v2';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => clients.claim()));
