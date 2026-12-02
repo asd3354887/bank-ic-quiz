@@ -1405,28 +1405,42 @@ function syncCard() {
 }
 setInterval(() => { if (document.visibilityState === 'visible') syncNow(true); }, PULL_GAP);
 
-const PAGE_VER = '1796229764';
+const PAGE_VER = '1796230357';
+/* 總入口進來常吃到瀏覽器舊 HTML；?_= 只用來強迫抓新，進站後立刻從網址列拿掉 */
+(function () {
+  try {
+    const u = new URL(location.href);
+    if (!u.searchParams.has('_')) return;
+    u.searchParams.delete('_');
+    const q = u.searchParams.toString();
+    history.replaceState(null, '', u.pathname + (q ? '?' + q : '') + u.hash);
+  } catch (e) {}
+})();
+function forceFresh(ver) {
+  const go = () => location.replace(location.pathname + '?_=' + encodeURIComponent(ver) + (location.hash || ''));
+  const clear = () => caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).then(go).catch(go);
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))).then(clear).catch(clear);
+  } else clear();
+}
 function checkUpdate() {
   if (document.getElementById('newver')) return;
   fetch('index.html?x=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
     const m = t.match(/const PAGE_VER = '([^']+)'/);
     if (!m || m[1] === PAGE_VER) return;
+    const key = 'forced_' + KEY + '_' + m[1];
+    try {
+      if (sessionStorage.getItem(key) !== '1') {
+        sessionStorage.setItem(key, '1');
+        forceFresh(m[1]);
+        return;
+      }
+    } catch (e) {}
     const b = document.createElement('button');
     b.id = 'newver'; b.className = 'primary';
     b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:14px;z-index:20;box-shadow:0 2px 10px rgba(0,0,0,.35)';
     b.textContent = '網站有更新，點這裡重新整理（進度不會消失）';
-    b.onclick = () => {
-      // 清 SW／cache 後回到乾淨路徑（不要在網址列加 ?v=，避免以為多了一個站）
-      const go = () => {
-        const q = (location.search || '').replace(/[?&]v=\d+/g, '').replace(/^&/, '?').replace(/^\?$/, '');
-        location.replace(location.pathname + q + (location.hash || ''));
-      };
-      if (navigator.serviceWorker) {
-        navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))).then(() =>
-          caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).then(go).catch(go)
-        ).catch(go);
-      } else go();
-    };
+    b.onclick = () => forceFresh(m[1] + '_' + Date.now());
     document.body.appendChild(b);
   }).catch(() => {});
 }
