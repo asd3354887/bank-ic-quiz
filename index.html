@@ -88,9 +88,9 @@ const PRI_CH = {
 const isPriCh = (s, ch) => !!(PRI_CH[s] || []).some(re => re.test(ch || ''));
 const BOOST_PRESETS = {
   law: [
-    {label: '⚡法規① 全部題＋錯的', star: 0, pat: 'wrong', mode: 'weak'},
-    {label: '🔢法規② 全部題＋數字', star: 0, pat: 'num', mode: 'weak'},
-    {label: '📚法規③ 全部題（不限句型）', star: 0, pat: '', mode: 'new'},
+    {label: '⚡法規① 錯的／非屬', star: 0, pat: 'wrong', mode: 'weak'},
+    {label: '🔢法規② 數字／期限', star: 0, pat: 'num', mode: 'weak'},
+    {label: '📚法規③ 全部題（未做）', star: 0, pat: '', mode: 'new'},
   ],
   prac: [
     {label: '⭐實務① 高頻鎖分', star: 1, pat: '', mode: 'weak'},
@@ -1405,7 +1405,7 @@ function syncCard() {
 }
 setInterval(() => { if (document.visibilityState === 'visible') syncNow(true); }, PULL_GAP);
 
-const PAGE_VER = '1796230503';
+const PAGE_VER = '1796230975';
 /* 總入口進來常吃到瀏覽器舊 HTML；?_= 只用來強迫抓新，進站後立刻從網址列拿掉 */
 (function () {
   try {
