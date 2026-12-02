@@ -1405,7 +1405,7 @@ function syncCard() {
 }
 setInterval(() => { if (document.visibilityState === 'visible') syncNow(true); }, PULL_GAP);
 
-const PAGE_VER = '1796229515';
+const PAGE_VER = '1796229764';
 function checkUpdate() {
   if (document.getElementById('newver')) return;
   fetch('index.html?x=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => {
@@ -1416,7 +1416,11 @@ function checkUpdate() {
     b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:14px;z-index:20;box-shadow:0 2px 10px rgba(0,0,0,.35)';
     b.textContent = '網站有更新，點這裡重新整理（進度不會消失）';
     b.onclick = () => {
-      const go = () => { location.replace(location.pathname + location.search.replace(/[?&]v=\d+/g, '').replace(/^&/, '?') + (location.search && !/[?&]v=/.test(location.search) ? '&' : '?') + 'v=' + m[1]); };
+      // 清 SW／cache 後回到乾淨路徑（不要在網址列加 ?v=，避免以為多了一個站）
+      const go = () => {
+        const q = (location.search || '').replace(/[?&]v=\d+/g, '').replace(/^&/, '?').replace(/^\?$/, '');
+        location.replace(location.pathname + q + (location.hash || ''));
+      };
       if (navigator.serviceWorker) {
         navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))).then(() =>
           caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).then(go).catch(go)
